@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#101b2b">
+<title>一格世界 · 规则创造者</title>
+<style>
+:root{--line:#344a63;--text:#f3f7fc;--muted:#a9bbcf;--gold:#ffd166;--green:#80ed99;--blue:#8ecaff;--red:#ff8a65}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#243b55 0%,#101b2b 60%);color:var(--text);font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:auto;padding:26px 18px 40px}
+header{text-align:center;margin-bottom:16px}
+.eyebrow{color:var(--gold);font-size:12px;letter-spacing:3px;font-weight:800}
+h1{font-size:clamp(28px,5vw,42px);margin:8px 0 5px;letter-spacing:1px}
+.subtitle{color:var(--muted);font-size:14px}
+.levels{display:flex;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.lv{background:#1b2d42;border:1px solid var(--line);color:var(--muted);padding:8px 13px;border-radius:99px;font-size:12px}
+.lv.active{background:#3a3428;border-color:#d2a94c;color:var(--gold)}
+.lv:disabled{opacity:.35}
+.lv .st{color:var(--gold);margin-left:4px;letter-spacing:-1px}
+.levels{align-items:flex-end;gap:14px}
+.chap{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.chap-name{font-size:11px;color:var(--muted);padding-left:4px;white-space:nowrap}
+.chap-name small{margin-left:6px;color:#7f93aa}
+.chap-lv{display:flex;gap:6px}
+.layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(280px,1fr);gap:18px;align-items:start}
+.panel{background:linear-gradient(180deg,rgba(31,49,70,.96),rgba(23,37,55,.96));border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 18px 50px #0003}
+.panel h2{font-size:16px;margin:0 0 5px}
+.desc{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+.topline{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.pill{font-size:11px;color:#d9e9fb;background:#30465f;border:1px solid #47617c;padding:5px 9px;border-radius:99px;white-space:nowrap}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:420px;margin:0 auto 12px}
+.cell{aspect-ratio:1;border:1px solid #405873;border-radius:12px;background:linear-gradient(145deg,#2c435d,#21364d);display:grid;place-items:center;font-size:clamp(24px,5vw,36px);position:relative;box-shadow:inset 0 1px #ffffff12}
+.cell.empty{background:#1b2d42}
+.board-wrap{position:relative}
+.beams{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:3}
+.ghost{position:absolute;line-height:1;filter:drop-shadow(0 0 8px #ffffffaa);will-change:transform}
+.spark{position:absolute;width:7px;height:7px;border-radius:50%;box-shadow:0 0 8px currentColor;will-change:transform}
+.playbar{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pb-label{font-size:11px;color:var(--muted);white-space:nowrap}
+.seg{display:flex;flex:1;background:#142337;border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px}
+.pb{flex:1;padding:7px 4px;font-size:11px;font-weight:700;border-radius:8px;background:transparent;color:var(--muted);white-space:nowrap}
+.pb.on{background:#30465f;color:#fff}
+.pb.mute{flex:none;width:38px;background:#142337;border:1px solid var(--line);font-size:15px;padding:5px 0}
+.cell.changed{animation:pop .42s ease}
+.cell.burn{animation:burn .6s ease}
+.cell .tiny{position:absolute;bottom:3px;font-size:9px;color:#c5d5e6}
+@keyframes pop{0%{transform:scale(.85);filter:brightness(1.8)}100%{transform:scale(1);filter:none}}
+@keyframes burn{0%{background:#7a2e1e;transform:scale(.9)}100%{transform:scale(1)}}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;gap:8px}
+.sec strong{font-size:13px}
+.laws{display:grid;gap:6px}
+.law{border:1px solid #b7654c;background:#3a2620;border-radius:12px;padding:8px 11px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.law.good{border-color:#5aa878;background:#1b3a30}
+.law span{color:#d7c3b8;font-size:10px}
+.rules{display:grid;gap:8px}
+.rule{display:flex;align-items:center;gap:7px;background:#142337;border:1px solid #2d425a;border-radius:12px;padding:8px 10px}
+.rule .no{font-size:11px;color:var(--muted);width:44px}
+.rule .op{color:var(--muted);font-weight:800}
+.box{width:50px;height:50px;border:1px dashed #60758c;border-radius:10px;display:grid;place-items:center;font-size:25px;cursor:pointer;background:#1a2c41;transition:.15s}
+.box.filled{border-style:solid;border-color:#d2a94c;background:#3a3428}
+.box.active{border:2px solid var(--blue);box-shadow:0 0 0 3px #8ecaff33}
+.box small{font-size:9px;color:#6d8299}
+.tokens{display:flex;flex-wrap:wrap;gap:8px}
+.tok{position:relative;font-size:26px;width:54px;height:54px;border-radius:12px;background:#263b53;border:1px solid #405873;cursor:pointer;display:grid;place-items:center;padding:0}
+
+.tok b{position:absolute;right:-6px;top:-6px;background:#ffd166;color:#34240a;font-size:10px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center}
+.tok:disabled{opacity:.25;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{border:0;border-radius:12px;padding:11px 15px;font-weight:800;cursor:pointer;font-size:13px;transition:.15s;font-family:inherit;color:inherit}
+button:disabled{cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#ffd166,#f4a940);color:#34240a;flex:1}
+.primary:disabled{opacity:.4}
+.secondary{background:#30465f;color:#e7f1fb;border:1px solid #48617c}
+.next{background:linear-gradient(135deg,#80ed99,#4cc38a);color:#0f2c1d;flex:1}
+.status{margin-top:12px;padding:12px 13px;background:#142337;border:1px solid #344a63;border-radius:12px;color:#d8e5f2;font-size:12px;line-height:1.6;min-height:48px}
+.status.win{border-color:#5aa878;background:#17392f;color:#c9f7d7}
+.status.fail{border-color:#b77b57;background:#3a2923;color:#ffe0ca}
+.howto{font-size:11px;color:var(--muted);line-height:1.7;margin-top:10px}
+.dex{margin-top:18px}
+.dex-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.dex-item{width:58px;padding:6px 0;border-radius:10px;background:#1b2d42;border:1px solid var(--line);text-align:center;font-size:22px}
+.dex-item small{display:block;font-size:9px;color:var(--muted)}
+.dex-item.unk{opacity:.4}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:#3a3428;border:1px solid #d2a94c;color:var(--gold);padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;transition:.35s;z-index:9;box-shadow:0 10px 30px #0006}
+.toast.show{transform:translate(-50%,0)}
+.footer{text-align:center;color:#8196ad;font-size:11px;margin-top:18px}
+.hidden{display:none!important}
+.cell.paint{cursor:pointer}.cell.paint:hover{border-color:var(--blue)}
+.tok.brush{width:44px;height:44px;font-size:22px}.tok.brush.on{border:2px solid var(--blue);box-shadow:0 0 0 3px #8ecaff33}
+.law.toggle{cursor:pointer}.law.off{opacity:.35;filter:grayscale(.7)}
+button.mini{padding:6px 10px;font-size:11px}
+.lv.sb:not(:disabled){border-color:#5aa878;color:var(--green)}.lv.sb.active{background:#17392f}
+.footer a{color:#8196ad}
+button,.cell,.box,.tok,.law{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(hover:hover){.tok:hover:not(:disabled){border-color:var(--blue)}}
+.rule .no i{font-style:normal}
+.status{scroll-margin-top:8px}
+.mini{display:none}
+/* ---------- 手机端 ---------- */
+@media(max-width:760px){
+ .wrap{padding:12px 10px calc(96px + env(safe-area-inset-bottom))}
+ header{margin-bottom:10px}
+ .eyebrow,.subtitle{display:none}
+ h1{font-size:22px;margin:0}
+ .levels{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -10px 10px;padding:2px 10px 4px;scrollbar-width:none}
+ .levels::-webkit-scrollbar{display:none}
+ .lv{flex:none;padding:8px 11px;min-height:36px}
+ .chap{flex:none;scroll-snap-align:start}
+ .levels{gap:12px}
+ .layout{grid-template-columns:1fr;gap:10px}
+ .panel{padding:12px;border-radius:16px}
+ .panel h2{font-size:15px}
+ .topline{margin-bottom:8px}
+ .topline .pill{display:none}
+ .board{max-width:min(100%,40vh,340px);gap:5px;margin-bottom:8px;scroll-margin-top:10px}
+ .cell{border-radius:9px;font-size:clamp(20px,7vw,30px)}
+ .cell .tiny{font-size:8px;bottom:2px}
+ .status{margin-top:8px;padding:9px 11px;min-height:0}
+ .sec{margin:10px 0 6px}
+ .sec .desc{font-size:11px;text-align:right}
+ .law{padding:7px 10px;font-size:12px}
+ .rule{gap:5px;padding:7px 8px}
+ .rule .no{width:16px;font-size:12px;font-weight:800;text-align:center}
+ .rule .no i{display:none}
+ .box{flex:1;width:auto;height:auto;aspect-ratio:1;max-width:58px;font-size:24px}
+ .tokens{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:9px}
+ .tok{width:auto;height:auto;aspect-ratio:1;max-height:58px}
+ .tok.brush{width:auto;height:auto}
+ .howto{font-size:11px}
+ .actions{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(16,27,43,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);flex-wrap:nowrap}
+ .actions button{min-height:46px}
+ .actions .secondary{padding:11px 13px}
+ .dex{margin-top:10px}
+ .dex-row{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+ .dex-item{width:auto;font-size:19px;padding:5px 0}
+ .footer{margin-top:12px}
+ .mini{display:flex;gap:10px;align-items:stretch;position:fixed;left:0;right:0;top:0;z-index:7;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:rgba(16,27,43,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);box-shadow:0 8px 24px #0006;transform:translateY(-110%);transition:transform .25s ease;cursor:pointer}
+ .mini.show{transform:none}
+ .mini-board{flex:none;display:grid;grid-template-columns:repeat(5,26px);grid-auto-rows:26px;gap:2px}
+ .mini-board .cell{aspect-ratio:auto;border-radius:5px;font-size:16px;box-shadow:none}
+ .mini-side{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+ .mini-status{font-size:12px;line-height:1.5;color:#d8e5f2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .mini-status.win{color:var(--green)}.mini-status.fail{color:#ffc8a8}
+ .mini-laws{display:flex;flex-wrap:wrap;gap:4px}
+ .mini-laws span{font-size:11px;padding:2px 6px;border-radius:6px;background:#1b3a30;border:1px solid #5aa878}
+ .mini-laws span.bad{background:#3a2620;border-color:#b7654c}
+ .mini-tip{margin-top:auto;font-size:10px;color:var(--muted)}
+ .toast{top:auto;bottom:calc(80px + env(safe-area-inset-bottom));transform:translate(-50%,160px);max-width:90vw;text-align:center}
+ .toast.show{transform:translate(-50%,0)}
+ .footer{font-size:10px;line-height:1.8}
+}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="mini" id="mini" role="button" aria-label="小地图，点按回到大棋盘"><div class="mini-board" id="miniBoard"></div><div class="mini-side"><div class="mini-status" id="miniStatus"></div><div class="mini-laws" id="miniLaws"></div><div class="mini-tip">点按回到大棋盘 ↑</div></div></div>
+<div class="wrap">
+<header>
+  <div class="eyebrow">ONE GRID WORLD · THE RULE MAKER</div>
+  <h1>一格世界：规则创造者</h1>
+  <div class="subtitle">规则由你来写。世界会照做——包括你没想到的部分。</div>
+</header>
+<nav class="levels" id="levels"></nav>
+<main class="layout">
+<section class="panel">
+  <div class="topline"><div><h2 id="lvTitle"></h2><p class="desc" id="lvGoal"></p></div><span class="pill">5 × 5 世界</span></div>
+  <div class="board-wrap" id="boardWrap"><div class="board" id="board" aria-label="游戏地图"></div><svg class="beams" id="beams"></svg><div class="fx" id="fx"></div></div>
+  <div id="brushBox" class="hidden"><div class="sec" style="margin-top:4px"><strong>🖌️ 摆放物体</strong><button class="secondary mini" id="clearMap">清空地图</button></div><div class="tokens" id="brushes"></div></div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="playbar" id="playbar"><span class="pb-label">播放</span><div class="seg"><button class="pb" data-mode="1.8">🐢 慢</button><button class="pb" data-mode="1">▶ 正常</button><button class="pb" data-mode="0.45">⏩ 快</button><button class="pb" data-mode="step">⏭ 单步</button></div><button class="pb mute" id="mute">🔊</button></div>
+  <div class="sec"><strong style="color:var(--red)">🔒 世界法则</strong><span class="desc" id="lawTip">无法改写，每当世界变化都会立刻检查</span></div>
+  <div class="laws" id="laws"></div>
+</section>
+<section class="panel">
+  <div class="topline"><div><h2>写下你的规则</h2><p class="desc">点一个空格，再点下方的符号填进去。点已填的格子可以取回。</p></div><span class="pill" id="par"></span></div>
+  <div class="rules" id="rules"></div>
+  <div class="sec"><strong>可用符号</strong><span class="desc" id="tokTip">每个符号只能用一次，数量有限</span></div>
+  <div class="tokens" id="tokens"></div>
+  <div class="actions">
+    <button class="primary" id="run">▶ 启动世界</button>
+    <button class="next hidden" id="next">下一关 →</button>
+    <button class="secondary" id="clear">清空</button>
+    <button class="secondary" id="hint">提示</button>
+  </div>
+  <div class="howto"><b>规则怎么生效：</b>「A + B → C」表示 A 和 B <b>相邻</b>时，A 被<b>消耗</b>，B <b>变成</b> C。规则从上到下依次检查，一轮接一轮，直到世界不再变化。不必填满所有规则，规则越少越厉害。</div>
+</section>
+</main>
+<section class="panel dex">
+  <div class="sec" style="margin-top:0"><strong>📖 发现图鉴</strong><span class="desc" id="dexCount"></span></div>
+  <div class="dex-row" id="dex"></div>
+</section>
+<div class="footer">一格世界 · 网页试玩原型 V0.8　|　规则可以改变，世界因此不同。　|　<a href="#" id="wipe">重置进度</a></div>
+</div>
+<script>
+const OBJ=["water","seed","tree","fruit","energy","fire","stone","mud","ash","steam","door","star"];
+const icons={empty:"",water:"💧",seed:"🌱",tree:"🌳",fruit:"🍎",energy:"⚡",fire:"🔥",stone:"🪨",mud:"🟫",ash:"🪵",steam:"💨",door:"🚪",star:"⭐"};
+const names={water:"水",seed:"种子",tree:"树",fruit:"果实",energy:"能量",fire:"火",stone:"石头",mud:"泥土",ash:"木炭",steam:"蒸汽",door:"出口",star:"星星"};
+const sym2id=Object.fromEntries(Object.entries(icons).map(([k,v])=>[v,k]));
+
+const LAWS={
+ tree_door:{a:"tree",b:"door",out:"star",label:"树打开了出口",note:"树碰到出口，出口打开"},
+ fruit_door:{a:"fruit",b:"door",out:"star",label:"果实打开了出口",note:"果实碰到出口，出口打开"},
+ ash_door:{a:"ash",b:"door",out:"star",label:"木炭点燃了出口",note:"只有木炭能点燃出口"},
+ seed_door:{a:"seed",b:"door",out:"star",label:"种子走到了出口",note:"种子碰到出口，出口打开"},
+ fire_door:{a:"fire",b:"door",out:"star",label:"火点燃了出口",note:"火碰到出口，出口打开"},
+ grow:{a:"water",b:"seed",out:"tree",label:"种子遇水长成了树",note:"种子碰到水会自己长成树"},
+ fire_tree:{a:"fire",b:"tree",out:"ash",label:"🔥 火把树烧成了木炭",note:"火会把树烧成木炭",bad:true},
+ fire_seed:{a:"fire",b:"seed",out:"ash",label:"🔥 火把种子烧掉了",note:"火会烧掉种子",bad:true},
+ fire_spread:{a:"fire",b:"tree",out:"fire",label:"🔥 火沿着树蔓延",note:"火会沿着树一路蔓延",bad:true}
+};
+
+const E="empty";
+const row=s=>Array.from(s).filter(c=>c!=="️").map(c=>c==="⬛"?E:sym2id[c]);
+const grid=rows=>[...rows,"⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛"].slice(0,5).map(row);
+const CHAPTERS=[
+ {name:"第一章 · 生长",intro:"第一章：学会写规则。",levels:[
+  {id:"g1",name:"第一条规则",goal:"写下你的第一条规则：让种子长成树，打开出口。",slots:1,par:1,
+   laws:["tree_door"],tokens:"💧🌱🌳",board:grid(["⬛⬛🚪⬛⬛","⬛💧🌱⬛⬛"]),
+   hints:["规则右边（+ 后面）的物体会发生变化，左边的会被消耗。","你想让「种子」变化，所以种子要写在 + 的右边。","答案：💧 + 🌱 → 🌳"]},
+  {id:"g2",name:"捷径",goal:"让果实出现在出口旁边。",slots:2,par:1,
+   laws:["fruit_door"],tokens:"💧🌱🌳⚡🌳🍎",board:grid(["⬛🚪⬛⬛⬛","💧🌱⚡⬛⬛"]),
+   hints:["先让种子长成树，再让能量把树变成果实。","两条规则：💧+🌱→🌳，⚡+🌳→🍎。","想要第二颗星？谁规定种子一定要先长成树？规则是你写的。"]}]},
+ {name:"第二章 · 火",intro:"第二章：火很危险——但危险也是一种资源。",levels:[
+  {id:"f1",name:"以火为钥",goal:"出口只能被木炭点燃。可是地图上连火都没有……",slots:2,par:2,
+   laws:["fire_tree","ash_door"],tokens:"💧🌱🌳🪨⚡🔥",board:grid(["⬛⬛🚪⬛⬛","⬛💧🌱⚡⬛","⬛⬛⬛🪨⬛"]),
+   hints:["木炭只能从「火烧树」这条法则里来。你需要一棵树，旁边还要有一团火。","火可以自己造：找两个相邻的物体，把其中一个变成 🔥。","答案：💧+🌱→🌳，🪨+⚡→🔥"]},
+  {id:"f2",name:"先后有别",goal:"火就在种子旁边。让树活着打开出口。",slots:2,par:1,
+   laws:["fire_tree","tree_door"],tokens:"💧💧🔥💨🌱🌳",board:grid(["⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛","⬛💧🔥🌱💧","⬛⬛⬛🚪⬛"]),
+   hints:["法则会在你的每条规则之后立刻检查。树一长出来，火就会烧掉它。","先灭火，再种树：规则的顺序很重要。","想要第二颗星？规则左边的物体会被「消耗」——火也一样。"]},
+  {id:"f3",name:"灰烬沃土",goal:"火一开局就会烧掉那棵树……烧完之后，留下了什么？",slots:1,par:1,
+   laws:["fire_tree","tree_door"],tokens:"🪵🌱🌳💧🔥",board:grid(["⬛⬛🚪⬛⬛","🔥🌳🌱⬛⬛","⬛💧⬛⬛⬛"]),
+   hints:["先什么都别想，点「启动世界」看看会发生什么。","树被烧成了 🪵 木炭，而火也烧完了。木炭就在种子旁边。","答案：🪵 + 🌱 → 🌳"]},
+  {id:"f4",name:"两团火",goal:"种子两边都是火，可只有一滴水够得着火。",slots:2,par:2,
+   laws:["fire_tree","tree_door"],tokens:"💧💧🔥🔥💨🌱🌳",board:grid(["⬛⬛💧⬛⬛","⬛⬛🔥⬛⬛","⬛💧🌱🔥⬛","⬛⬛🚪⬛⬛"]),
+   hints:["上面那滴水只够浇灭一团火，另一团怎么办？","还记得「先后有别」吗？火写在规则左边时，会被消耗掉。","答案：💧 + 🔥 → 💨，再写 🔥 + 🌱 → 🌳"]},
+  {id:"f5",name:"导火索",goal:"火会沿着树一路烧到出口，可引线断了两截。",slots:2,par:1,
+   laws:["fire_spread","fire_door"],tokens:"💧🌱🌳🔥🔥🌱",board:grid(["⬛⬛⬛⬛⬛","⬛⬛💧⬛⬛","🔥🌳🌱🌱🚪"]),
+   hints:["「💧+🌱→🌳」只能补上一截引线：水只有一滴。","法则只让火沿着树走。你能不能写一条规则，让火也沿着种子走？","答案：🔥 + 🌱 → 🔥。（还有一种更怪的写法，你能找到吗？）"]}]},
+ {name:"第三章 · 移动",intro:"第三章：物体不会动——但规则可以让它们「走起来」。",levels:[
+  {id:"m1",name:"开路",goal:"出口就在前面，可是石头挡住了路。",slots:1,par:1,
+   laws:["seed_door"],tokens:"🌱🌱🪨💧",board:grid(["⬛⬛⬛⬛⬛","⬛⬛💧⬛⬛","🌱🪨🪨🪨🚪"]),
+   hints:["物体自己不会动。但如果种子「消耗自己」，把前面的东西变成种子呢？","规则左边写种子，中间写石头，结果写……","答案：🌱 + 🪨 → 🌱"]},
+  {id:"m2",name:"会走路的种子",goal:"出口在泥路的另一头。让种子自己走过去。",slots:2,par:2,
+   laws:["fire_seed","seed_door"],tokens:"🌱🌱🟫💧🔥💨",board:grid(["⬛⬛⬛⬛🚪","⬛⬛⬛⬛🟫","⬛💧⬛⬛🟫","⬛🔥⬛⬛🟫","🌱🟫🟫🟫🟫"]),
+   hints:["🌱 + 🟫 → 🌱 能让种子沿着泥路前进一格。","可是路口有火，种子一走过去就会被烧掉。","答案：先写 💧+🔥→💨，再写 🌱+🟫→🌱。顺序反了会怎样？"]},
+  {id:"m3",name:"路障",goal:"泥路中间横着一块石头。",slots:2,par:2,
+   laws:["seed_door"],tokens:"🌱🌱🟫🟫💧🪨",board:grid(["⬛⬛⬛⬛⬛","⬛⬛⬛💧⬛","🌱🟫🟫🪨🟫","⬛⬛⬛⬛🚪"]),
+   hints:["种子只会沿着泥土走，碰到石头就停了。","石头旁边有水。水能把石头变成什么？","答案：💧 + 🪨 → 🟫，再写 🌱 + 🟫 → 🌱"]},
+  {id:"m4",name:"长大以后",goal:"让种子走到出口。路上有一滴水……",slots:2,par:2,
+   laws:["grow","tree_door"],tokens:"🌱🌱🟫🟫🌳🌳💧⚡💨",board:grid(["⬛⬛⬛⬛🚪","⬛⬛⬛⬛🟫","⬛⬛⬛⬛🟫","⬛⬛💧⬛🟫","🌱🟫🟫🟫🟫"]),
+   hints:["先让种子走起来，看看它在哪里停下了。","种子路过水时被法则变成了树，可走路的规则只对种子有效。","答案：🌱 + 🟫 → 🌱，再写 🌳 + 🟫 → 🌳"]},
+  {id:"m5",name:"让门走过来",goal:"这次种子只有一颗，写不出让它走路的规则。",slots:2,par:1,
+   laws:["seed_door"],tokens:"🌱🟫🚪🚪💧🪨",board:grid(["🪨⬛⬛⬛🚪","⬛⬛⬛⬛🟫","⬛⬛💧⬛🟫","⬛⬛⬛⬛🟫","🌱🟫🟫🟫🟫"]),
+   hints:["种子走不了。那……还有谁可以走？","一路上你都在让东西走向出口。这次反过来呢？","答案：🚪 + 🟫 → 🚪"]}]}
+];
+const LEVELS=CHAPTERS.flatMap((c,ci)=>c.levels.map((l,li)=>Object.assign(l,{ch:ci,code:`${ci+1}-${li+1}`,first:li===0,lastInCh:li===c.levels.length-1,title:`${ci+1}-${li+1} · ${l.name}`})));
+
+const SAVE_KEY="one-grid-world-save-v2",OLD_KEY="one-grid-world-save-v1";
+const SANDBOX={title:"🧪 沙盒 · 自由创造",goal:"没有目标，没有限制。摆放物体、写下规则、开关法则，看看世界会变成什么样。",slots:5,par:0,
+ laws:[],board:Array.from({length:5},()=>Array(5).fill(E)),rules:null,
+ hints:["试试让种子沿着一条泥路走：🌱 + 🟫 → 🌱。","规则会连锁：一条规则的结果，可能正好触发下一条。","挑战：能不能写出一个停不下来的世界？（最多运行 30 轮）"]};
+let cur=0,board,rules=[],active=null,busy=false,won=false,hintIdx=0,brush="seed",wipeArmed=false,sbUnlocked=false;
+const best={},discovered=new Set();
+const $=id=>document.getElementById(id);
+const isSB=()=>cur==="sb";
+const L=()=>isSB()?SANDBOX:LEVELS[cur];
+const clone=b=>b.map(r=>r.slice());
+const emptyRules=n=>Array.from({length:n},()=>[null,null,null]);
+const sleep=ms=>new Promise(r=>setTimeout(r,window.__fast?0:ms));
+const tokenList=()=>isSB()?OBJ.slice():[...L().tokens].map(s=>sym2id[s]);
+function setStatus(m,t=""){$("status").className="status "+t;$("status").textContent=m;$("miniStatus").className="mini-status "+t;$("miniStatus").textContent=m}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1800)}
+function remaining(id){if(isSB())return Infinity;return tokenList().filter(x=>x===id).length-rules.flat().filter(x=>x===id).length}
+
+// ---------- 存档 ----------
+function save(){
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({set:{speed,muted},best,sbUnlocked,disc:[...discovered],sb:{board:SANDBOX.board,rules:SANDBOX.rules,laws:SANDBOX.laws}}))}catch(e){}
+}
+function loadSave(){
+ try{
+  let d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+  if(!d){ // 从旧版（5 关）存档迁移：旧关卡序号 → 新关卡 id
+   d=JSON.parse(localStorage.getItem(OLD_KEY)||"null");if(!d)return false;
+   const map=["g1","g2","f1","f2","m2"],ob=d.best||{};d.best={};
+   Object.keys(ob).forEach(k=>{if(map[k])d.best[map[k]]=ob[k]});
+   d.sbUnlocked=!!ob[4];
+  }
+  Object.assign(best,d.best||{});sbUnlocked=!!d.sbUnlocked;
+  if(d.set){if([1.8,1,.45].includes(d.set.speed))speed=d.set.speed;muted=!!d.set.muted}(d.disc||[]).forEach(x=>discovered.add(x));
+  if(d.sb){if(d.sb.board)SANDBOX.board=d.sb.board;if(d.sb.rules)SANDBOX.rules=d.sb.rules;if(d.sb.laws)SANDBOX.laws=d.sb.laws}
+  return true;
+ }catch(e){return false}
+}
+function wipe(){
+ if(!wipeArmed){wipeArmed=true;$("wipe").textContent="再点一次确认清除";setTimeout(()=>{wipeArmed=false;$("wipe").textContent="重置进度"},3000);return}
+ try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(OLD_KEY)}catch(e){}
+ location.reload();
+}
+
+function discover(id,quiet){if(!id||id===E||discovered.has(id))return;discovered.add(id);if(!quiet){toast(`📖 新发现：${icons[id]} ${names[id]}`);SFX.discover()}renderDex();save()}
+function renderDex(){
+ $("dex").innerHTML=OBJ.map(o=>discovered.has(o)?`<div class="dex-item">${icons[o]}<small>${names[o]}</small></div>`:`<div class="dex-item unk">❓<small>？？？</small></div>`).join("");
+ $("dexCount").textContent=`已发现 ${discovered.size} / ${OBJ.length}`;
+}
+const unlocked=i=>i===0||!!best[LEVELS[i-1].id];
+const sandboxOpen=()=>sbUnlocked||!!best[LEVELS[LEVELS.length-1].id];
+function renderLevels(){
+ const nav=$("levels");nav.innerHTML="";
+ let i=0;
+ CHAPTERS.forEach((c,ci)=>{
+  const g=document.createElement("div");g.className="chap";
+  const done=c.levels.filter(l=>best[l.id]).length;
+  g.innerHTML=`<span class="chap-name">${c.name}<small>${done}/${c.levels.length}</small></span>`;
+  const btns=document.createElement("div");btns.className="chap-lv";
+  c.levels.forEach(l=>{const idx=i++,b=document.createElement("button");b.className="lv"+(idx===cur?" active":"");
+   b.disabled=!unlocked(idx);b.title=l.name;
+   b.innerHTML=l.code+(best[l.id]?`<span class="st">${"★".repeat(best[l.id])}${"☆".repeat(2-best[l.id])}</span>`:(b.disabled?" 🔒":""));
+   b.onclick=()=>{if(!busy)loadLevel(idx)};btns.appendChild(b)});
+  g.appendChild(btns);nav.appendChild(g);
+ });
+ const open=sandboxOpen(),s=document.createElement("button");
+ s.className="lv sb"+(isSB()?" active":"");s.disabled=!open;s.title=open?"":"通关全部关卡后解锁";
+ s.innerHTML="🧪 沙盒"+(open?"":" 🔒");s.onclick=()=>{if(!busy)loadSandbox()};
+ const sg=document.createElement("div");sg.className="chap";sg.innerHTML=`<span class="chap-name">自由创造</span>`;const sl=document.createElement("div");sl.className="chap-lv";sl.appendChild(s);sg.appendChild(sl);nav.appendChild(sg);
+ const a=nav.querySelector(".active");if(a)nav.scrollLeft=Math.max(0,a.offsetLeft-nav.clientWidth/2+a.offsetWidth/2);
+}
+function renderMini(changed,burnt){
+ $("miniBoard").innerHTML=board.map((row,y)=>row.map((v,x)=>{const k=y*5+x;return `<div class="cell${v===E?" empty":""}${burnt.includes(k)?" burn":changed.includes(k)?" changed":""}">${icons[v]}</div>`}).join("")).join("");
+}
+function renderBoard(changed=[],burnt=[]){
+ renderMini(changed,burnt);
+ $("board").innerHTML="";
+ board.forEach((row,y)=>row.forEach((v,x)=>{
+  const k=y*5+x,d=document.createElement("div");
+  d.className="cell"+(v===E?" empty":"")+(burnt.includes(k)?" burn":changed.includes(k)?" changed":"")+(isSB()?" paint":"");
+  d.textContent=icons[v];
+  if(v!==E){const t=document.createElement("span");t.className="tiny";t.textContent=names[v];d.appendChild(t)}
+  if(isSB())d.onclick=()=>{if(busy)return;SANDBOX.board[y][x]=SANDBOX.board[y][x]===brush?E:brush;board=clone(SANDBOX.board);renderBoard([k]);save()};
+  $("board").appendChild(d);
+ }));
+}
+function renderBrush(){
+ $("brushBox").classList.toggle("hidden",!isSB());if(!isSB())return;
+ $("brushes").innerHTML="";
+ [...OBJ,E].forEach(o=>{const b=document.createElement("button");b.className="tok brush"+(brush===o?" on":"");
+  b.innerHTML=o===E?"🧽":icons[o];b.title=o===E?"橡皮擦":names[o];b.onclick=()=>{brush=o;renderBrush()};$("brushes").appendChild(b)});
+}
+function renderLaws(){
+ const sb=isSB(),ids=sb?Object.keys(LAWS):L().laws;
+ $("lawTip").textContent=sb?"点击开关法则":"无法改写，每当世界变化都会立刻检查";
+ $("miniLaws").innerHTML=ids.filter(id=>!sb||SANDBOX.laws.includes(id)).map(id=>{const l=LAWS[id];return `<span class="${l.bad?"bad":""}">${icons[l.a]}+${icons[l.b]}→${icons[l.out]}</span>`}).join("");
+ $("laws").innerHTML="";
+ ids.forEach(id=>{const l=LAWS[id],on=!sb||SANDBOX.laws.includes(id),d=document.createElement("div");
+  d.className=`law ${l.bad?"":"good"}${on?"":" off"}${sb?" toggle":""}`;d.dataset.law=id;
+  d.innerHTML=`<b>${icons[l.a]} + ${icons[l.b]} → ${icons[l.out]}</b><span>${sb?(on?"已开启 · ":"已关闭 · "):""}${l.note}</span>`;
+  if(sb)d.onclick=()=>{if(busy)return;SANDBOX.laws=on?SANDBOX.laws.filter(x=>x!==id):Object.keys(LAWS).filter(x=>x===id||SANDBOX.laws.includes(x));renderLaws();save()};
+  $("laws").appendChild(d);
+ });
+}
+function renderRules(){
+ $("rules").innerHTML="";
+ rules.forEach((r,i)=>{
+  const row=document.createElement("div");row.className="rule";
+  row.innerHTML=`<span class="no"><i>规则 </i>${i+1}</span>`;
+  [0,1,2].forEach(j=>{
+   if(j===1)row.insertAdjacentHTML("beforeend",`<span class="op">+</span>`);
+   if(j===2)row.insertAdjacentHTML("beforeend",`<span class="op">→</span>`);
+   const b=document.createElement("div");
+   b.className="box"+(r[j]?" filled":"")+(active&&active[0]===i&&active[1]===j?" active":"");
+   b.innerHTML=r[j]?icons[r[j]]:`<small>${["消耗","变化","变成"][j]}</small>`;
+   b.onclick=()=>{if(busy||won)return;if(r[j]){r[j]=null;SFX.untick()}active=[i,j];renderRules();renderTokens()};
+   row.appendChild(b);
+  });
+  $("rules").appendChild(row);
+ });
+ $("par").textContent=isSB()?"符号无限使用":`最少 ${L().par} 条规则可通关`;
+ if(isSB()){SANDBOX.rules=rules;save()}
+}
+function renderTokens(){
+ $("tokens").innerHTML="";
+ $("tokTip").textContent=isSB()?"沙盒里所有符号都能无限使用":"每个符号只能用一次，数量有限";
+ [...new Set(tokenList())].forEach(id=>{
+  const n=remaining(id),b=document.createElement("button");b.className="tok";b.disabled=n<=0||busy||won;
+  b.title=names[id];b.innerHTML=`${icons[id]}<b>${n===Infinity?"∞":n}</b>`;b.onclick=()=>placeToken(id);$("tokens").appendChild(b);
+ });
+}
+function placeToken(id){
+ if(busy||won||remaining(id)<=0)return;
+ let t=active&&!rules[active[0]][active[1]]?active:null;
+ if(!t){for(let i=0;i<rules.length&&!t;i++)for(let j=0;j<3&&!t;j++)if(!rules[i][j])t=[i,j]}
+ if(!t){setStatus("所有格子都填满了。点一个格子可以把符号取回。");return}
+ rules[t[0]][t[1]]=id;SFX.tick();
+ active=null;for(let j=t[1]+1;j<3;j++)if(!rules[t[0]][j]){active=[t[0],j];break}
+ renderRules();renderTokens();
+}
+
+function apply(r){
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++)for(const [dy,dx] of [[0,1],[1,0]]){
+  const y2=y+dy,x2=x+dx;if(y2>4||x2>4)continue;
+  const p=board[y][x],q=board[y2][x2];let A=null,B=null;
+  if(p===r.a&&q===r.b){A=[y,x];B=[y2,x2]}else if(q===r.a&&p===r.b){A=[y2,x2];B=[y,x]}
+  if(A){board[A[0]][A[1]]=E;board[B[0]][B[1]]=r.out;return [A[0]*5+A[1],B[0]*5+B[1]]}
+ }
+ return null;
+}
+// ---------- 声音：浏览器自带合成器，不需要音频文件 ----------
+let actx=null,muted=false,speed=1,stepMode=false,stepResolve=null;
+const PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760,2093];
+function audio(){
+ if(muted||window.__fast)return null;
+ try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();return actx}catch(e){return null}
+}
+function tone(f,{t=0,dur=.25,type="triangle",vol=.18,slide=0}={}){
+ const c=audio();if(!c)return;
+ const o=c.createOscillator(),g=c.createGain(),s=c.currentTime+t;
+ o.type=type;o.frequency.setValueAtTime(f,s);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),s+dur);
+ g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(vol,s+.012);g.gain.exponentialRampToValueAtTime(.0008,s+dur);
+ o.connect(g).connect(c.destination);o.start(s);o.stop(s+dur+.05);
+}
+function noise(dur=.4,vol=.25,freq=800){
+ const c=audio();if(!c)return;
+ const n=Math.floor(c.sampleRate*dur),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+ const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+ src.buffer=buf;f.type="lowpass";f.frequency.value=freq;g.gain.value=vol;src.connect(f).connect(g).connect(c.destination);src.start();
+}
+const SFX={
+ react(i){const f=PENTA[Math.min(i,PENTA.length-1)];tone(f,{dur:.32});tone(f*2,{dur:.18,type:"sine",vol:.05})},
+ law(i){const f=PENTA[Math.min(i,PENTA.length-1)];tone(f,{dur:.6,type:"sine",vol:.16});tone(f*1.5,{t:.04,dur:.5,type:"sine",vol:.06})},
+ burn(){noise(.5,.32,700);tone(220,{dur:.5,type:"sawtooth",vol:.05,slide:.4})},
+ win(){[523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>tone(f,{t:i*.09,dur:.7,vol:.13}));tone(2093,{t:.5,dur:1,type:"sine",vol:.06})},
+ fail(){tone(392,{dur:.25,vol:.1});tone(311,{t:.18,dur:.45,vol:.1})},
+ tick(){tone(1400,{dur:.05,type:"sine",vol:.05})},
+ untick(){tone(700,{dur:.06,type:"sine",vol:.04})},
+ discover(){tone(1567.98,{t:.1,dur:.15,type:"sine",vol:.07});tone(2093,{t:.18,dur:.35,type:"sine",vol:.07})}
+};
+
+// ---------- 画面：飞行、光束、火花、抖动、光波 ----------
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const noFx=()=>window.__fast||reduceMotion;
+const cellEl=k=>$("board").children[k];
+function center(k){const r=cellEl(k).getBoundingClientRect(),w=$("boardWrap").getBoundingClientRect();return {x:r.left-w.left+r.width/2,y:r.top-w.top+r.height/2,s:r.width}}
+const FX_COLOR={rule:"#ffd166",good:"#80ed99",bad:"#ff8a65"};
+function fxReaction(ka,kb,r,kind){
+ if(noFx())return;
+ const A=center(ka),B=center(kb),color=FX_COLOR[kind],dur=Math.round(320*speed);
+ // 光束：从被消耗的一方射向被改变的一方
+ const svg=$("beams"),ns="http://www.w3.org/2000/svg",line=document.createElementNS(ns,"line"),len=Math.hypot(B.x-A.x,B.y-A.y);
+ Object.entries({x1:A.x,y1:A.y,x2:B.x,y2:B.y,stroke:color,"stroke-width":4,"stroke-linecap":"round","stroke-dasharray":len}).forEach(([k,v])=>line.setAttribute(k,v));
+ svg.appendChild(line);
+ line.animate([{strokeDashoffset:len,opacity:.95},{strokeDashoffset:0,opacity:.95,offset:.55},{strokeDashoffset:0,opacity:0}],{duration:dur*2}).onfinish=()=>line.remove();
+ // 被改变的格子先显示原来的样子，等"飞过去"的物体落地再变身
+ const target=cellEl(kb),after=target.innerHTML;
+ target.innerHTML=`${icons[r.b]}<span class="tiny">${names[r.b]}</span>`;target.classList.remove("changed","burn");
+ const g=document.createElement("div");g.className="ghost";g.textContent=icons[r.a];
+ g.style.left=A.x+"px";g.style.top=A.y+"px";g.style.fontSize=Math.round(A.s*.55)+"px";$("fx").appendChild(g);
+ g.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${B.x-A.x}px),calc(-50% + ${B.y-A.y}px)) scale(.35)`,opacity:.9}],
+  {duration:dur,easing:"cubic-bezier(.55,0,.75,.2)"}).onfinish=()=>{
+   g.remove();
+   if(cellEl(kb)!==target)return; // 棋盘已经重画过
+   target.innerHTML=after;void target.offsetWidth;target.classList.add(kind==="bad"?"burn":"changed");
+   burst(B,color);if(kind==="bad")shake();
+  };
+}
+function burst(P,color){
+ for(let i=0;i<9;i++){
+  const d=document.createElement("i");d.className="spark";d.style.left=P.x+"px";d.style.top=P.y+"px";d.style.background=color;$("fx").appendChild(d);
+  const a=i/9*Math.PI*2+Math.random()*.5,r=P.s*(.45+Math.random()*.35);
+  d.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*r}px),calc(-50% + ${Math.sin(a)*r}px)) scale(.2)`,opacity:0}],
+   {duration:420+Math.random()*220,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>d.remove();
+ }
+}
+function shake(){if(noFx())return;$("boardWrap").animate([{transform:"translateX(0)"},{transform:"translateX(-7px)"},{transform:"translateX(6px)"},{transform:"translateX(-3px)"},{transform:"translateX(0)"}],{duration:380})}
+function winWave(){
+ if(noFx())return;const s=board.flat().indexOf("star");if(s<0)return;
+ const sy=Math.floor(s/5),sx=s%5;
+ [...$("board").children].forEach((c,k)=>{const d=Math.hypot(Math.floor(k/5)-sy,k%5-sx);
+  c.animate([{transform:"scale(1)",boxShadow:"0 0 0 0 #ffd16600"},{transform:"scale(1.08)",boxShadow:"0 0 18px 3px #ffd166aa",backgroundColor:"#4a4128",offset:.4},{transform:"scale(1)",boxShadow:"0 0 0 0 #ffd16600"}],{duration:700,delay:d*110,easing:"ease-out"})});
+ burst(center(s),"#ffd166");
+}
+function flash(el,color){if(!el||noFx())return;el.animate([{boxShadow:`0 0 0 0 ${color}00`},{boxShadow:`0 0 0 3px ${color}`,offset:.25},{boxShadow:`0 0 0 0 ${color}00`}],{duration:Math.max(500,700*speed)})}
+
+// ---------- 播放控制：慢 / 正常 / 快 / 单步 ----------
+function wait(ms){
+ if(stepMode&&!window.__fast)return new Promise(r=>{stepResolve=r;$("run").disabled=false;$("run").textContent="⏭ 下一步"});
+ return sleep(ms*speed);
+}
+function renderPlaybar(){
+ document.querySelectorAll("#playbar .pb[data-mode]").forEach(b=>{const m=b.dataset.mode;b.classList.toggle("on",stepMode?m==="step":m!=="step"&&Number(m)===speed)});
+ $("mute").textContent=muted?"🔇":"🔊";$("mute").title=muted?"打开声音":"关闭声音";
+}
+function setMode(m){
+ if(m==="step")stepMode=true;else{stepMode=false;speed=Number(m);if(stepResolve){const r=stepResolve;stepResolve=null;$("run").disabled=true;$("run").textContent="▶ 启动世界";r()}}
+ renderPlaybar();save();
+}
+async function runWorld(){
+ if(busy||won)return;
+ const sb=isSB();
+ const skipped=rules.map((r,i)=>r.some(Boolean)&&!r.every(Boolean)?i+1:0).filter(Boolean);
+ if(skipped.length){toast(`规则 ${skipped.join("、")} 没写完，本次会被忽略`)}
+ const active_rules=rules.map((r,i)=>[r,i]).filter(([r])=>r.every(Boolean)).map(([[a,b,out],idx])=>({a,b,out,idx,label:`${names[a]}消耗了，${names[b]}变成了${names[out]}`}));
+ if(!active_rules.length&&!(sb&&SANDBOX.laws.length)){setStatus("先写下至少一条规则，再启动世界。","fail");return}
+ busy=true;active=null;$("run").disabled=true;renderRules();renderTokens();
+ board=clone(L().board);renderBoard();setStatus("世界启动中……");await sleep(400);
+ let round=0,any=true,success=false,burned=false,reactions=0;
+ const cap=sb?30:15,fast=sb?450:650;
+ const step=async(r,isLaw,lawId)=>{
+  const cells=apply(r);if(!cells)return false;
+  reactions++;
+  if(isLaw&&r.out==="ash")burned=true;
+  const kind=!isLaw?"rule":r.bad?"bad":"good";
+  if(noFx())renderBoard(kind==="bad"?[]:cells,kind==="bad"?cells:[]);else{renderBoard();fxReaction(cells[0],cells[1],r,kind)}
+  if(isLaw)flash(document.querySelector(`#laws [data-law="${lawId}"]`),FX_COLOR[kind]);else flash($("rules").children[r.idx],FX_COLOR.rule);
+  if(kind==="bad")SFX.burn();else if(r.out!=="star")(isLaw?SFX.law:SFX.react)(reactions-1);
+  setStatus(`第 ${round} 轮 · ${isLaw?"世界法则：":""}${r.label}。`);
+  if(r.out==="star"&&!sb)success=true;
+  discover(r.out);
+  await (success?sleep(fast*speed):wait(kind==="bad"?900:fast));return true;
+ };
+ const laws=async()=>{let hit=false;for(const id of L().laws){if(success)break;if(await step(LAWS[id],true,id))hit=true}return hit};
+ while(any&&!success&&round<cap){
+  round++;any=await laws();
+  for(const r of active_rules){if(success)break;if(await step(r,false))any=true;if(await laws())any=true}
+ }
+ busy=false;stepResolve=null;$("run").disabled=false;$("run").textContent="▶ 启动世界";
+ if(success){SFX.win();setTimeout(winWave,Math.round(320*speed))}else if(!sb)SFX.fail();
+ if(sb){
+  setStatus(any?`运行到 ${cap} 轮上限，世界还在变化——你造出了一台永动机？`:`世界稳定了：${round} 轮里一共发生了 ${reactions} 次反应。再点「启动世界」会从你摆好的地图重新开始。`,any?"win":"");
+ }else if(success){
+  const lv=L(),wasOpen=sandboxOpen(),firstClear=!best[lv.id];
+  won=true;const n=active_rules.length,stars=n<=lv.par?2:1;
+  best[lv.id]=Math.max(best[lv.id]||0,stars);save();renderLevels();
+  const last=cur===LEVELS.length-1,nextLv=LEVELS[cur+1];
+  let msg=stars===2?`★★ 完美！只用了 ${n} 条规则。`:`★☆ 通关了！你用了 ${n} 条规则——其实 ${lv.par} 条就够。想想有没有更巧的写法？（点「清空」可以重来）`;
+  if(lv.lastInCh&&firstClear&&!last)msg+=` 🎉 ${CHAPTERS[lv.ch].name.split(" · ")[0]}完成！`;
+  if(last)msg+=!wasOpen?" 🎉 全部通关！🧪 沙盒模式已解锁：在那里，你可以创造任何世界。":" 🧪 沙盒模式随时等你。";
+  setStatus(msg,"win");
+  if(last&&!wasOpen)toast("🧪 解锁：沙盒模式");
+  else if(lv.lastInCh&&firstClear&&nextLv)toast(`🔓 解锁：${CHAPTERS[nextLv.ch].name}`);
+  $("next").textContent=last?"进入沙盒 →":nextLv.first?`进入${CHAPTERS[nextLv.ch].name.split(" · ")[0]} →`:"下一关 →";
+  $("next").classList.remove("hidden");$("run").classList.add("hidden");
+ }else if(burned&&!L().laws.includes("ash_door")){
+  setStatus("🔥 火抢先一步。世界法则会在每次变化后立刻检查——试试调整规则的顺序。（世界会自动恢复）","fail");
+ }else{
+  setStatus("世界停止了变化，出口还没打开。观察谁和谁相邻，改写规则再试。（世界会自动恢复）","fail");
+ }
+ renderTokens();renderRules();
+}
+function showHeader(){
+ $("lvTitle").textContent=L().title;$("lvGoal").textContent=L().goal;
+ $("next").classList.add("hidden");$("run").classList.remove("hidden");$("run").disabled=false;
+}
+function loadLevel(i){
+ cur=i;won=false;hintIdx=0;active=[0,0];board=clone(L().board);
+ rules=emptyRules(L().slots);showHeader();
+ L().board.flat().forEach(o=>discover(o,true));
+ renderLevels();renderBoard();renderBrush();renderLaws();renderRules();renderTokens();
+ setStatus(i===0?"点规则里的空格，再点下方的符号把它填进去。写好后点「启动世界」。":L().first?CHAPTERS[L().ch].intro+" 读一读世界法则，然后写下你的规则。":"读一读世界法则，然后写下你的规则。");
+}
+function loadSandbox(){
+ cur="sb";won=false;hintIdx=0;active=[0,0];board=clone(SANDBOX.board);
+ rules=SANDBOX.rules?SANDBOX.rules.map(r=>r.slice()):emptyRules(SANDBOX.slots);showHeader();
+ renderLevels();renderBoard();renderBrush();renderLaws();renderRules();renderTokens();
+ setStatus("先在下方选一个物体，再点地图格子把它放上去（再点一次可以拿掉）。然后写规则、启动世界。");
+}
+$("run").onclick=()=>{if(stepResolve){const r=stepResolve;stepResolve=null;$("run").disabled=true;r();return}runWorld()};
+document.querySelectorAll("#playbar .pb[data-mode]").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$("mute").onclick=()=>{muted=!muted;renderPlaybar();save();if(!muted)SFX.tick()};
+$("mini").onclick=()=>$("board").scrollIntoView({behavior:"smooth",block:"start"});
+{const mq=matchMedia("(max-width:760px)");
+ const upd=()=>{const r=$("board").getBoundingClientRect();$("mini").classList.toggle("show",mq.matches&&r.bottom<60)};
+ addEventListener("scroll",upd,{passive:true});addEventListener("resize",upd);}
+$("next").onclick=()=>{cur===LEVELS.length-1?loadSandbox():loadLevel(cur+1)};
+$("clear").onclick=()=>{if(busy)return;if(isSB()){rules=emptyRules(SANDBOX.slots);active=[0,0];renderRules();renderTokens();setStatus("规则已清空，地图保留。")}else loadLevel(cur)};
+$("hint").onclick=()=>{const h=L().hints,k=Math.min(hintIdx,h.length-1);setStatus(`提示 ${k+1}/${h.length}：${h[k]}`);hintIdx++};
+$("clearMap").onclick=()=>{if(busy)return;SANDBOX.board=Array.from({length:5},()=>Array(5).fill(E));board=clone(SANDBOX.board);renderBoard();save()};
+$("wipe").onclick=e=>{e.preventDefault();wipe()};
+// 启动：读取存档，回到第一个还没通关的关卡
+const hadSave=loadSave();
+renderDex();renderPlaybar();
+const firstOpen=LEVELS.findIndex(l=>!best[l.id]);
+loadLevel(firstOpen<0?LEVELS.length-1:firstOpen);
+if(hadSave&&Object.keys(best).length)toast("👋 欢迎回来，进度已恢复");
+</script>
+</body>
+</html>
