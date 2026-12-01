@@ -88,6 +88,23 @@ button:disabled{cursor:not-allowed}
 .toast.show{transform:translate(-50%,0)}
 .footer{text-align:center;color:#8196ad;font-size:11px;margin-top:18px}
 .hidden{display:none!important}
+.box.locked{border-style:solid;border-color:#5a7391;background:#22354c;cursor:default}
+.rnote{margin-left:auto;font-size:11px;color:#7f93aa;white-space:nowrap;padding-left:4px}
+.rnote.ok{color:var(--green)}
+.cell.pv-b{outline:2px dashed #ffd166;outline-offset:-5px}
+.cell.pv-a{opacity:.55;outline:2px dashed #ff8a65aa;outline-offset:-5px}
+.pv-badge{position:absolute;top:3px;right:3px;font-size:12px;line-height:1.3;background:#3a3428;border:1px solid #d2a94c;border-radius:6px;padding:0 3px;pointer-events:none}
+details.howto summary{cursor:pointer;color:var(--blue);font-weight:700;list-style:none}
+details.howto summary::-webkit-details-marker{display:none}
+details.howto summary::before{content:"▸ "}details.howto[open] summary::before{content:"▾ "}
+.coach{position:fixed;z-index:30;max-width:250px;background:#ffd166;color:#34240a;font-weight:800;font-size:13px;line-height:1.45;padding:9px 12px;border-radius:12px;box-shadow:0 10px 30px #0008;opacity:0;pointer-events:none;transition:opacity .2s}
+.coach.show{opacity:1}
+.coach::after{content:"";position:absolute;left:var(--ax,50%);top:-7px;transform:translateX(-50%);border:7px solid transparent;border-top:0;border-bottom-color:#ffd166}
+.coach.up::after{top:auto;bottom:-7px;border-bottom:0;border-top:7px solid #ffd166}
+.coach-on{animation:coachPulse 1.3s ease-out infinite;position:relative;z-index:5}
+@keyframes coachPulse{0%{box-shadow:0 0 0 0 #ffd166dd}100%{box-shadow:0 0 0 14px #ffd16600}}
+#hint.pulse{animation:coachPulse 1.3s ease-out infinite;border-color:#ffd166;color:#ffd166}
+@media(prefers-reduced-motion:reduce){.coach-on,#hint.pulse{animation:none;outline:3px solid #ffd166}}
 .cell.paint{cursor:pointer}.cell.paint:hover{border-color:var(--blue)}
 .tok.brush{width:44px;height:44px;font-size:22px}.tok.brush.on{border:2px solid var(--blue);box-shadow:0 0 0 3px #8ecaff33}
 .law.toggle{cursor:pointer}.law.off{opacity:.35;filter:grayscale(.7)}
@@ -156,6 +173,7 @@ button,.cell,.box,.tok,.law{touch-action:manipulation;-webkit-tap-highlight-colo
 </head>
 <body>
 <div class="toast" id="toast"></div>
+<div class="coach" id="coach" aria-live="polite"></div>
 <div class="mini" id="mini" role="button" aria-label="小地图，点按回到大棋盘"><div class="mini-board" id="miniBoard"></div><div class="mini-side"><div class="mini-status" id="miniStatus"></div><div class="mini-laws" id="miniLaws"></div><div class="mini-tip">点按回到大棋盘 ↑</div></div></div>
 <div class="wrap">
 <header>
@@ -185,14 +203,14 @@ button,.cell,.box,.tok,.law{touch-action:manipulation;-webkit-tap-highlight-colo
     <button class="secondary" id="clear">清空</button>
     <button class="secondary" id="hint">提示</button>
   </div>
-  <div class="howto"><b>规则怎么生效：</b>「A + B → C」表示 A 和 B <b>相邻</b>时，A 被<b>消耗</b>，B <b>变成</b> C。规则从上到下依次检查，一轮接一轮，直到世界不再变化。不必填满所有规则，规则越少越厉害。</div>
+  <details class="howto"><summary>规则怎么生效？</summary>「A + B → C」表示 A 和 B <b>相邻</b>时，A 被<b>消耗</b>，B <b>变成</b> C。如果有好几处都能发生，它们会<b>同时</b>发生。每一轮，规则从上到下各生效一次，直到世界不再变化。不必填满所有规则，规则越少越厉害。</details>
 </section>
 </main>
 <section class="panel dex">
   <div class="sec" style="margin-top:0"><strong>📖 发现图鉴</strong><span class="desc" id="dexCount"></span></div>
   <div class="dex-row" id="dex"></div>
 </section>
-<div class="footer">一格世界 · 网页试玩原型 V0.8　|　规则可以改变，世界因此不同。　|　<a href="#" id="wipe">重置进度</a></div>
+<div class="footer">一格世界 · 网页试玩原型 V1.0　|　规则可以改变，世界因此不同。　|　<a href="#" id="wipe">重置进度</a></div>
 </div>
 <script>
 const OBJ=["water","seed","tree","fruit","energy","fire","stone","mud","ash","steam","door","star"];
@@ -217,11 +235,28 @@ const row=s=>Array.from(s).filter(c=>c!=="️").map(c=>c==="⬛"?E:sym2id[c]);
 const grid=rows=>[...rows,"⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛"].slice(0,5).map(row);
 const CHAPTERS=[
  {name:"第一章 · 生长",intro:"第一章：学会写规则。",levels:[
-  {id:"g1",name:"第一条规则",goal:"写下你的第一条规则：让种子长成树，打开出口。",slots:1,par:1,
+  {id:"g0",name:"看一看",goal:"规则已经写好了。启动世界，看看会发生什么。",slots:1,par:1,
+   laws:["tree_door"],tokens:"",preset:[["water","seed","tree"]],board:grid(["⬛⬛⬛⬛⬛","⬛⬛⬛⬛⬛","⬛💧🌱🚪⬛"]),
+   intro:"欢迎来到一格世界！这里的东西不会自己动——是规则让它们改变。",
+   coach:{answer:["water","seed","tree"],run:"规则已经写好了。点这里，看看会发生什么"},
+   hints:["点「启动世界」就行。","「💧 + 🌱 → 🌳」的意思是：水挨着种子时，水被用掉，种子变成树。","树碰到出口，出口就会打开（看下面的「世界法则」）。"]},
+  {id:"ga",name:"补上一格",goal:"规则还差最后一格：种子长大会变成什么？",slots:1,par:1,
+   laws:["tree_door"],tokens:"🌳",preset:[["water","seed",null]],board:grid(["⬛⬛🚪⬛⬛","⬛⬛🌱⬛⬛","⬛⬛💧⬛⬛"]),
+   intro:"规则就像一句话：「水」碰到「种子」，种子「变成」……",
+   coach:{answer:["water","seed","tree"],say:[null,null,"最后一格写「变成什么」：点 🌳"]},
+   hints:["种子长大会变成什么？","点下面的 🌳，把它填进最后一格。","答案：💧 + 🌱 → 🌳"]},
+  {id:"g1",name:"第一条规则",goal:"这次整条规则都由你来写：让种子长成树，打开出口。",slots:1,par:1,
    laws:["tree_door"],tokens:"💧🌱🌳",board:grid(["⬛⬛🚪⬛⬛","⬛💧🌱⬛⬛"]),
-   hints:["规则右边（+ 后面）的物体会发生变化，左边的会被消耗。","你想让「种子」变化，所以种子要写在 + 的右边。","答案：💧 + 🌱 → 🌳"]},
+   intro:"规则从左往右写：谁被用掉 + 谁要改变 → 变成什么。",
+   coach:{answer:["water","seed","tree"],say:["第一格放「会被用掉」的东西：点 💧","第二格放「要改变」的东西：点 🌱","最后一格放「变成什么」：点 🌳"]},
+   hints:["规则右边（+ 后面）的物体会发生变化，左边的会被用掉。","你想让「种子」变化，所以种子要写在 + 的右边。","答案：💧 + 🌱 → 🌳"]},
+  {id:"gb",name:"谁挨着谁",goal:"两颗种子，只有一颗在出口旁边。",slots:1,par:1,
+   laws:["tree_door"],tokens:"💧⚡🌱🌳",board:grid(["⬛⬛⬛🚪⬛","💧🌱⬛🌱⚡"]),
+   intro:"规则只在「挨着」的东西之间发生（上下左右，斜着不算）。先看清楚谁挨着谁。",
+   hints:["出口旁边是哪颗种子？它旁边挨着什么？","水只挨着左边那颗种子。出口旁边那颗，挨着的是 ⚡。","答案：⚡ + 🌱 → 🌳"]},
   {id:"g2",name:"捷径",goal:"让果实出现在出口旁边。",slots:2,par:1,
    laws:["fruit_door"],tokens:"💧🌱🌳⚡🌳🍎",board:grid(["⬛🚪⬛⬛⬛","💧🌱⚡⬛⬛"]),
+   intro:"现在你可以写两条规则了。规则从上到下依次生效。",
    hints:["先让种子长成树，再让能量把树变成果实。","两条规则：💧+🌱→🌳，⚡+🌳→🍎。","想要第二颗星？谁规定种子一定要先长成树？规则是你写的。"]}]},
  {name:"第二章 · 火",intro:"第二章：火很危险——但危险也是一种资源。",levels:[
   {id:"f1",name:"以火为钥",goal:"出口只能被木炭点燃。可是地图上连火都没有……",slots:2,par:2,
@@ -233,9 +268,9 @@ const CHAPTERS=[
   {id:"f3",name:"灰烬沃土",goal:"火一开局就会烧掉那棵树……烧完之后，留下了什么？",slots:1,par:1,
    laws:["fire_tree","tree_door"],tokens:"🪵🌱🌳💧🔥",board:grid(["⬛⬛🚪⬛⬛","🔥🌳🌱⬛⬛","⬛💧⬛⬛⬛"]),
    hints:["先什么都别想，点「启动世界」看看会发生什么。","树被烧成了 🪵 木炭，而火也烧完了。木炭就在种子旁边。","答案：🪵 + 🌱 → 🌳"]},
-  {id:"f4",name:"两团火",goal:"种子两边都是火，可只有一滴水够得着火。",slots:2,par:2,
-   laws:["fire_tree","tree_door"],tokens:"💧💧🔥🔥💨🌱🌳",board:grid(["⬛⬛💧⬛⬛","⬛⬛🔥⬛⬛","⬛💧🌱🔥⬛","⬛⬛🚪⬛⬛"]),
-   hints:["上面那滴水只够浇灭一团火，另一团怎么办？","还记得「先后有别」吗？火写在规则左边时，会被消耗掉。","答案：💧 + 🔥 → 💨，再写 🔥 + 🌱 → 🌳"]},
+  {id:"f4",name:"化敌为友",goal:"种子一碰到水就会长成树——可它两边都是火。",slots:2,par:1,
+   laws:["grow","fire_tree","tree_door"],tokens:"💧🔥💨🪨⚡💧",board:grid(["⬛⬛⬛⬛⬛","⬛⬛🔥💧⬛","🪨⚡🌱🔥⬛","⬛⬛🚪⬛⬛"]),
+   hints:["那滴水同时挨着两团火。一条规则如果有好几处能发生，会同时发生。","先灭火，再想办法让种子旁边出现水。顺序很重要。","想要第二颗星？与其把火浇灭，不如把火「变成」种子需要的东西。"]},
   {id:"f5",name:"导火索",goal:"火会沿着树一路烧到出口，可引线断了两截。",slots:2,par:1,
    laws:["fire_spread","fire_door"],tokens:"💧🌱🌳🔥🔥🌱",board:grid(["⬛⬛⬛⬛⬛","⬛⬛💧⬛⬛","🔥🌳🌱🌱🚪"]),
    hints:["「💧+🌱→🌳」只能补上一截引线：水只有一滴。","法则只让火沿着树走。你能不能写一条规则，让火也沿着种子走？","答案：🔥 + 🌱 → 🔥。（还有一种更怪的写法，你能找到吗？）"]}]},
@@ -246,12 +281,12 @@ const CHAPTERS=[
   {id:"m2",name:"会走路的种子",goal:"出口在泥路的另一头。让种子自己走过去。",slots:2,par:2,
    laws:["fire_seed","seed_door"],tokens:"🌱🌱🟫💧🔥💨",board:grid(["⬛⬛⬛⬛🚪","⬛⬛⬛⬛🟫","⬛💧⬛⬛🟫","⬛🔥⬛⬛🟫","🌱🟫🟫🟫🟫"]),
    hints:["🌱 + 🟫 → 🌱 能让种子沿着泥路前进一格。","可是路口有火，种子一走过去就会被烧掉。","答案：先写 💧+🔥→💨，再写 🌱+🟫→🌱。顺序反了会怎样？"]},
-  {id:"m3",name:"路障",goal:"泥路中间横着一块石头。",slots:2,par:2,
-   laws:["seed_door"],tokens:"🌱🌱🟫🟫💧🪨",board:grid(["⬛⬛⬛⬛⬛","⬛⬛⬛💧⬛","🌱🟫🟫🪨🟫","⬛⬛⬛⬛🚪"]),
-   hints:["种子只会沿着泥土走，碰到石头就停了。","石头旁边有水。水能把石头变成什么？","答案：💧 + 🪨 → 🟫，再写 🌱 + 🟫 → 🌱"]},
-  {id:"m4",name:"长大以后",goal:"让种子走到出口。路上有一滴水……",slots:2,par:2,
-   laws:["grow","tree_door"],tokens:"🌱🌱🟫🟫🌳🌳💧⚡💨",board:grid(["⬛⬛⬛⬛🚪","⬛⬛⬛⬛🟫","⬛⬛⬛⬛🟫","⬛⬛💧⬛🟫","🌱🟫🟫🟫🟫"]),
-   hints:["先让种子走起来，看看它在哪里停下了。","种子路过水时被法则变成了树，可走路的规则只对种子有效。","答案：🌱 + 🟫 → 🌱，再写 🌳 + 🟫 → 🌳"]},
+  {id:"m3",name:"路障",goal:"泥路中间横着一块石头。",slots:2,par:1,
+   laws:["seed_door"],tokens:"🌱🌱🟫🟫💧🪨",board:grid(["⬛⬛⬛⬛⬛","⬛⬛⬛💧⬛","🌱🟫🟫🪨🟫","⬛⬛⬛⬛🟫","⬛⬛⬛⬛🚪"]),
+   hints:["种子只会沿着泥土走，碰到石头就停了。石头旁边有水，水能把石头变成什么？","两条规则：💧 + 🪨 → 🟫，再写 🌱 + 🟫 → 🌱。","想要第二颗星？出口旁边的泥土，也挨着别的泥土……"]},
+  {id:"m4",name:"长大以后",goal:"种子走泥路。可是路上有一滴水，泥路的尽头还是石头路……",slots:2,par:2,
+   laws:["grow","tree_door"],tokens:"🌱🌱🟫🌳🌳🪨💧💨",board:grid(["⬛⬛⬛⬛🚪","⬛⬛⬛⬛🪨","⬛⬛⬛⬛🪨","⬛⬛💧⬛🪨","🌱🟫🟫🪨🪨"]),
+   hints:["先让种子走起来，看看它在哪里停下了。","种子路过水时被法则变成了树。泥路走完了，后面是石头路。","答案：🌱 + 🟫 → 🌱，再写 🌳 + 🪨 → 🌳"]},
   {id:"m5",name:"让门走过来",goal:"这次种子只有一颗，写不出让它走路的规则。",slots:2,par:1,
    laws:["seed_door"],tokens:"🌱🟫🚪🚪💧🪨",board:grid(["🪨⬛⬛⬛🚪","⬛⬛⬛⬛🟫","⬛⬛💧⬛🟫","⬛⬛⬛⬛🟫","🌱🟫🟫🟫🟫"]),
    hints:["种子走不了。那……还有谁可以走？","一路上你都在让东西走向出口。这次反过来呢？","答案：🚪 + 🟫 → 🚪"]}]}
@@ -262,6 +297,7 @@ const SAVE_KEY="one-grid-world-save-v2",OLD_KEY="one-grid-world-save-v1";
 const SANDBOX={title:"🧪 沙盒 · 自由创造",goal:"没有目标，没有限制。摆放物体、写下规则、开关法则，看看世界会变成什么样。",slots:5,par:0,
  laws:[],board:Array.from({length:5},()=>Array(5).fill(E)),rules:null,
  hints:["试试让种子沿着一条泥路走：🌱 + 🟫 → 🌱。","规则会连锁：一条规则的结果，可能正好触发下一条。","挑战：能不能写出一个停不下来的世界？（最多运行 30 轮）"]};
+let locks=null,focusRule=0,fails=0,coachTarget=null;
 let cur=0,board,rules=[],active=null,busy=false,won=false,hintIdx=0,brush="seed",wipeArmed=false,sbUnlocked=false;
 const best={},discovered=new Set();
 const $=id=>document.getElementById(id);
@@ -272,8 +308,9 @@ const emptyRules=n=>Array.from({length:n},()=>[null,null,null]);
 const sleep=ms=>new Promise(r=>setTimeout(r,window.__fast?0:ms));
 const tokenList=()=>isSB()?OBJ.slice():[...L().tokens].map(s=>sym2id[s]);
 function setStatus(m,t=""){$("status").className="status "+t;$("status").textContent=m;$("miniStatus").className="mini-status "+t;$("miniStatus").textContent=m}
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1800)}
-function remaining(id){if(isSB())return Infinity;return tokenList().filter(x=>x===id).length-rules.flat().filter(x=>x===id).length}
+function toast(m,ms=1800){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),ms)}
+const isLocked=(i,j)=>!!(locks&&locks[i]&&locks[i][j]);
+function remaining(id){if(isSB())return Infinity;let used=0;rules.forEach((r,i)=>r.forEach((v,j)=>{if(v===id&&!isLocked(i,j))used++}));return tokenList().filter(x=>x===id).length-used}
 
 // ---------- 存档 ----------
 function save(){
@@ -289,6 +326,7 @@ function loadSave(){
    d.sbUnlocked=!!ob[4];
   }
   Object.assign(best,d.best||{});sbUnlocked=!!d.sbUnlocked;
+  if(best.g1){best.g0=best.g0||2;best.ga=best.ga||2}
   if(d.set){if([1.8,1,.45].includes(d.set.speed))speed=d.set.speed;muted=!!d.set.muted}(d.disc||[]).forEach(x=>discovered.add(x));
   if(d.sb){if(d.sb.board)SANDBOX.board=d.sb.board;if(d.sb.rules)SANDBOX.rules=d.sb.rules;if(d.sb.laws)SANDBOX.laws=d.sb.laws}
   return true;
@@ -305,7 +343,7 @@ function renderDex(){
  $("dex").innerHTML=OBJ.map(o=>discovered.has(o)?`<div class="dex-item">${icons[o]}<small>${names[o]}</small></div>`:`<div class="dex-item unk">❓<small>？？？</small></div>`).join("");
  $("dexCount").textContent=`已发现 ${discovered.size} / ${OBJ.length}`;
 }
-const unlocked=i=>i===0||!!best[LEVELS[i-1].id];
+const unlocked=i=>i===0||!!best[LEVELS[i-1].id]||!!best[LEVELS[i].id];
 const sandboxOpen=()=>sbUnlocked||!!best[LEVELS[LEVELS.length-1].id];
 function renderLevels(){
  const nav=$("levels");nav.innerHTML="";
@@ -331,13 +369,14 @@ function renderMini(changed,burnt){
  $("miniBoard").innerHTML=board.map((row,y)=>row.map((v,x)=>{const k=y*5+x;return `<div class="cell${v===E?" empty":""}${burnt.includes(k)?" burn":changed.includes(k)?" changed":""}">${icons[v]}</div>`}).join("")).join("");
 }
 function renderBoard(changed=[],burnt=[]){
- renderMini(changed,burnt);
+ renderMini(changed,burnt);setTimeout(renderPreview,0);
  $("board").innerHTML="";
  board.forEach((row,y)=>row.forEach((v,x)=>{
   const k=y*5+x,d=document.createElement("div");
   d.className="cell"+(v===E?" empty":"")+(burnt.includes(k)?" burn":changed.includes(k)?" changed":"")+(isSB()?" paint":"");
   d.textContent=icons[v];
   if(v!==E){const t=document.createElement("span");t.className="tiny";t.textContent=names[v];d.appendChild(t)}
+  if(!isSB())d.onclick=boardTap;
   if(isSB())d.onclick=()=>{if(busy)return;SANDBOX.board[y][x]=SANDBOX.board[y][x]===brush?E:brush;board=clone(SANDBOX.board);renderBoard([k]);save()};
   $("board").appendChild(d);
  }));
@@ -369,43 +408,111 @@ function renderRules(){
    if(j===1)row.insertAdjacentHTML("beforeend",`<span class="op">+</span>`);
    if(j===2)row.insertAdjacentHTML("beforeend",`<span class="op">→</span>`);
    const b=document.createElement("div");
-   b.className="box"+(r[j]?" filled":"")+(active&&active[0]===i&&active[1]===j?" active":"");
-   b.innerHTML=r[j]?icons[r[j]]:`<small>${["消耗","变化","变成"][j]}</small>`;
-   b.onclick=()=>{if(busy||won)return;if(r[j]){r[j]=null;SFX.untick()}active=[i,j];renderRules();renderTokens()};
+   const lk=isLocked(i,j);
+   b.className="box"+(r[j]?" filled":"")+(lk?" locked":"")+(active&&active[0]===i&&active[1]===j&&!lk?" active":"");
+   b.innerHTML=r[j]?icons[r[j]]:`<small>${["用掉","改变","变成"][j]}</small>`;
+   if(lk)b.title="这一格已经写好了";
+   b.onclick=()=>{if(busy||won||lk)return;if(r[j]){r[j]=null;SFX.untick()}active=[i,j];focusRule=i;resetBoardIfStale();renderRules();renderTokens()};
    row.appendChild(b);
   });
+  if(r.every(Boolean)&&!busy){const n=previewPairs({a:r[0],b:r[1],out:r[2]});
+   row.insertAdjacentHTML("beforeend",n?`<span class="rnote ok" title="按现在的地图，这条规则会在 ${new Set(n.map(p=>p[1])).size} 处生效">✓ ${new Set(n.map(p=>p[1])).size} 处</span>`:`<span class="rnote" title="按现在的地图，这条规则碰不到任何东西（之后也许会）">暂不生效</span>`)}
+  row.onmouseenter=()=>{if(rules[i].every(Boolean)){focusRule=i;renderPreview()}};
   $("rules").appendChild(row);
  });
- $("par").textContent=isSB()?"符号无限使用":`最少 ${L().par} 条规则可通关`;
+ $("par").textContent=isSB()?"符号无限使用":tokenList().length?`最少 ${L().par} 条规则可通关`:"规则已写好";
  if(isSB()){SANDBOX.rules=rules;save()}
+ renderPreview();
 }
 function renderTokens(){
  $("tokens").innerHTML="";
  $("tokTip").textContent=isSB()?"沙盒里所有符号都能无限使用":"每个符号只能用一次，数量有限";
+ if(!tokenList().length){$("tokens").innerHTML=`<p class="desc">这一关不用写，规则已经写好了。</p>`;updateCoach();return}
  [...new Set(tokenList())].forEach(id=>{
   const n=remaining(id),b=document.createElement("button");b.className="tok";b.disabled=n<=0||busy||won;
-  b.title=names[id];b.innerHTML=`${icons[id]}<b>${n===Infinity?"∞":n}</b>`;b.onclick=()=>placeToken(id);$("tokens").appendChild(b);
+  b.title=names[id];b.dataset.id=id;b.innerHTML=`${icons[id]}<b>${n===Infinity?"∞":n}</b>`;b.onclick=()=>placeToken(id);$("tokens").appendChild(b);
  });
+ updateCoach();
 }
 function placeToken(id){
  if(busy||won||remaining(id)<=0)return;
- let t=active&&!rules[active[0]][active[1]]?active:null;
- if(!t){for(let i=0;i<rules.length&&!t;i++)for(let j=0;j<3&&!t;j++)if(!rules[i][j])t=[i,j]}
+ let t=active&&!rules[active[0]][active[1]]&&!isLocked(active[0],active[1])?active:null;
+ if(!t){for(let i=0;i<rules.length&&!t;i++)for(let j=0;j<3&&!t;j++)if(!rules[i][j]&&!isLocked(i,j))t=[i,j]}
  if(!t){setStatus("所有格子都填满了。点一个格子可以把符号取回。");return}
- rules[t[0]][t[1]]=id;SFX.tick();
+ rules[t[0]][t[1]]=id;SFX.tick();focusRule=t[0];resetBoardIfStale();
  active=null;for(let j=t[1]+1;j<3;j++)if(!rules[t[0]][j]){active=[t[0],j];break}
  renderRules();renderTokens();
 }
 
+// 同时发生：每条规则在所有能发生的地方一起生效。
+// 所有挨着 A 的 B 都变成 C；参与反应的 A 都被消耗（同一格既要变化又要被消耗时，变化优先）。
+// 返回参与反应的 [A格, B格] 列表，没有反应时返回 null。
 function apply(r){
- for(let y=0;y<5;y++)for(let x=0;x<5;x++)for(const [dy,dx] of [[0,1],[1,0]]){
-  const y2=y+dy,x2=x+dx;if(y2>4||x2>4)continue;
-  const p=board[y][x],q=board[y2][x2];let A=null,B=null;
-  if(p===r.a&&q===r.b){A=[y,x];B=[y2,x2]}else if(q===r.a&&p===r.b){A=[y2,x2];B=[y,x]}
-  if(A){board[A[0]][A[1]]=E;board[B[0]][B[1]]=r.out;return [A[0]*5+A[1],B[0]*5+B[1]]}
+ const pairs=[],change=new Set(),consume=new Set();
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+  if(board[y][x]!==r.b)continue;
+  for(const [dy,dx] of [[-1,0],[0,-1],[0,1],[1,0]]){
+   const y2=y+dy,x2=x+dx;if(y2<0||x2<0||y2>4||x2>4)continue;
+   if(board[y2][x2]===r.a){const kb=y*5+x,ka=y2*5+x2;pairs.push([ka,kb]);change.add(kb);consume.add(ka)}
+  }
  }
- return null;
+ if(!pairs.length)return null;
+ consume.forEach(k=>{if(!change.has(k))board[Math.floor(k/5)][k%5]=E});
+ change.forEach(k=>{board[Math.floor(k/5)][k%5]=r.out});
+ return pairs;
 }
+// ---------- 预览：规则写好后，在地图上标出它会在哪里生效 ----------
+const boardIsInitial=()=>JSON.stringify(board)===JSON.stringify(L().board);
+function resetBoardIfStale(){if(!busy&&!boardIsInitial()){board=clone(L().board);renderBoard()}}
+function previewPairs(r){const saved=board;board=clone(L().board);const pairs=apply(r);board=saved;return pairs}
+function renderPreview(){
+ const cells=$("board").children;if(!cells.length)return;
+ [...cells].forEach(c=>{c.classList.remove("pv-a","pv-b");c.querySelectorAll(".pv-badge").forEach(e=>e.remove())});
+ if(busy||won||!boardIsInitial())return;
+ const r=rules[focusRule];if(!r||!r.every(Boolean))return;
+ const pairs=previewPairs({a:r[0],b:r[1],out:r[2]});if(!pairs)return;
+ const B=new Set(pairs.map(p=>p[1]));
+ pairs.forEach(([ka])=>{if(!B.has(ka))cells[ka].classList.add("pv-a")});
+ B.forEach(k=>{cells[k].classList.add("pv-b");cells[k].insertAdjacentHTML("beforeend",`<span class="pv-badge">→${icons[r[2]]}</span>`)});
+}
+
+// ---------- 新手引导：发光提示下一步点哪里 ----------
+function coachHide(){if(coachTarget)coachTarget.classList.remove("coach-on");coachTarget=null;$("coach").classList.remove("show")}
+function coachShow(el,text){
+ if(!el){coachHide();return}
+ if(coachTarget!==el){
+  if(coachTarget)coachTarget.classList.remove("coach-on");coachTarget=el;el.classList.add("coach-on");
+  const r=el.getBoundingClientRect();if(getComputedStyle(el.closest(".actions")||el).position!=="fixed"&&(r.top<70||r.bottom>innerHeight-100))el.scrollIntoView({behavior:"smooth",block:"center"});
+ }
+ $("coach").textContent=text;$("coach").classList.add("show");placeCoach();
+}
+function placeCoach(){
+ if(!coachTarget)return;const c=$("coach"),r=coachTarget.getBoundingClientRect();
+ const below=r.bottom+c.offsetHeight+16<innerHeight-(matchMedia("(max-width:760px)").matches?90:0);
+ const left=Math.max(8,Math.min(innerWidth-c.offsetWidth-8,r.left+r.width/2-c.offsetWidth/2));
+ c.style.left=left+"px";c.style.top=(below?r.bottom+12:r.top-c.offsetHeight-12)+"px";
+ c.classList.toggle("up",!below);c.style.setProperty("--ax",Math.round(r.left+r.width/2-left)+"px");
+}
+addEventListener("scroll",()=>requestAnimationFrame(placeCoach),{passive:true});addEventListener("resize",()=>requestAnimationFrame(placeCoach));
+function updateCoach(){
+ const lv=L();
+ if(isSB()||!lv.coach||busy){coachHide();return}
+ if(won){coachShow($("next"),"过关了！点这里进入下一关");return}
+ const ans=lv.coach.answer,r=rules[0],boxes=$("rules").children[0]?.querySelectorAll(".box")||[];
+ for(let j=0;j<3;j++)if(r[j]&&!isLocked(0,j)&&r[j]!==ans[j]){coachShow(boxes[j],"这一格放错了，点一下把它取回");return}
+ if(!r.every(Boolean)){
+  const j=active&&active[0]===0&&!r[active[1]]?active[1]:r.findIndex(v=>!v);
+  coachShow(document.querySelector(`#tokens .tok[data-id="${ans[j]}"]`),(lv.coach.say&&lv.coach.say[j])||`点 ${icons[ans[j]]}`);return;
+ }
+ coachShow($("run"),lv.coach.run||"规则写好了！点「启动世界」");
+}
+function boardTap(){
+ if(busy)return;
+ toast(matchMedia("(max-width:760px)").matches?"地图上的东西不能直接拖动——在下面写规则，世界会照做 👇":"地图上的东西不能直接拖动——在右边写规则，世界会照做 👉",2600);
+ flash($("rules"),"#8ecaff");
+}
+function stuckTip(){if(fails>=2){$("hint").classList.add("pulse");return" 卡住了？点「提示」看看。"}return""}
+
 // ---------- 声音：浏览器自带合成器，不需要音频文件 ----------
 let actx=null,muted=false,speed=1,stepMode=false,stepResolve=null;
 const PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760,2093];
@@ -444,26 +551,29 @@ const noFx=()=>window.__fast||reduceMotion;
 const cellEl=k=>$("board").children[k];
 function center(k){const r=cellEl(k).getBoundingClientRect(),w=$("boardWrap").getBoundingClientRect();return {x:r.left-w.left+r.width/2,y:r.top-w.top+r.height/2,s:r.width}}
 const FX_COLOR={rule:"#ffd166",good:"#80ed99",bad:"#ff8a65"};
-function fxReaction(ka,kb,r,kind){
+function fxReaction(pairs,r,kind){
  if(noFx())return;
- const A=center(ka),B=center(kb),color=FX_COLOR[kind],dur=Math.round(320*speed);
- // 光束：从被消耗的一方射向被改变的一方
- const svg=$("beams"),ns="http://www.w3.org/2000/svg",line=document.createElementNS(ns,"line"),len=Math.hypot(B.x-A.x,B.y-A.y);
- Object.entries({x1:A.x,y1:A.y,x2:B.x,y2:B.y,stroke:color,"stroke-width":4,"stroke-linecap":"round","stroke-dasharray":len}).forEach(([k,v])=>line.setAttribute(k,v));
- svg.appendChild(line);
- line.animate([{strokeDashoffset:len,opacity:.95},{strokeDashoffset:0,opacity:.95,offset:.55},{strokeDashoffset:0,opacity:0}],{duration:dur*2}).onfinish=()=>line.remove();
+ const color=FX_COLOR[kind],dur=Math.round(320*speed),svg=$("beams"),ns="http://www.w3.org/2000/svg";
  // 被改变的格子先显示原来的样子，等"飞过去"的物体落地再变身
- const target=cellEl(kb),after=target.innerHTML;
- target.innerHTML=`${icons[r.b]}<span class="tiny">${names[r.b]}</span>`;target.classList.remove("changed","burn");
- const g=document.createElement("div");g.className="ghost";g.textContent=icons[r.a];
- g.style.left=A.x+"px";g.style.top=A.y+"px";g.style.fontSize=Math.round(A.s*.55)+"px";$("fx").appendChild(g);
- g.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${B.x-A.x}px),calc(-50% + ${B.y-A.y}px)) scale(.35)`,opacity:.9}],
-  {duration:dur,easing:"cubic-bezier(.55,0,.75,.2)"}).onfinish=()=>{
-   g.remove();
-   if(cellEl(kb)!==target)return; // 棋盘已经重画过
-   target.innerHTML=after;void target.offsetWidth;target.classList.add(kind==="bad"?"burn":"changed");
-   burst(B,color);if(kind==="bad")shake();
-  };
+ const targets=new Map();
+ pairs.forEach(([,kb])=>{if(targets.has(kb))return;const el=cellEl(kb);targets.set(kb,{el,after:el.innerHTML,done:false});
+  el.innerHTML=`${icons[r.b]}<span class="tiny">${names[r.b]}</span>`;el.classList.remove("changed","burn")});
+ let shook=false;
+ pairs.forEach(([ka,kb])=>{
+  const A=center(ka),B=center(kb),len=Math.hypot(B.x-A.x,B.y-A.y),line=document.createElementNS(ns,"line");
+  Object.entries({x1:A.x,y1:A.y,x2:B.x,y2:B.y,stroke:color,"stroke-width":4,"stroke-linecap":"round","stroke-dasharray":len}).forEach(([k,v])=>line.setAttribute(k,v));
+  svg.appendChild(line);
+  line.animate([{strokeDashoffset:len,opacity:.95},{strokeDashoffset:0,opacity:.95,offset:.55},{strokeDashoffset:0,opacity:0}],{duration:dur*2}).onfinish=()=>line.remove();
+  const g=document.createElement("div");g.className="ghost";g.textContent=icons[r.a];
+  g.style.left=A.x+"px";g.style.top=A.y+"px";g.style.fontSize=Math.round(A.s*.55)+"px";$("fx").appendChild(g);
+  g.animate([{transform:"translate(-50%,-50%) scale(1)",opacity:1},{transform:`translate(calc(-50% + ${B.x-A.x}px),calc(-50% + ${B.y-A.y}px)) scale(.35)`,opacity:.9}],
+   {duration:dur,easing:"cubic-bezier(.55,0,.75,.2)"}).onfinish=()=>{
+    g.remove();const t=targets.get(kb);
+    if(t.done||cellEl(kb)!==t.el)return; // 已经变过身，或棋盘已经重画
+    t.done=true;t.el.innerHTML=t.after;void t.el.offsetWidth;t.el.classList.add(kind==="bad"?"burn":"changed");
+    burst(B,color);if(kind==="bad"&&!shook){shook=true;shake()}
+   };
+ });
 }
 function burst(P,color){
  for(let i=0;i<9;i++){
@@ -508,11 +618,11 @@ async function runWorld(){
  let round=0,any=true,success=false,burned=false,reactions=0;
  const cap=sb?30:15,fast=sb?450:650;
  const step=async(r,isLaw,lawId)=>{
-  const cells=apply(r);if(!cells)return false;
+  const pairs=apply(r);if(!pairs)return false;const cells=[...new Set(pairs.flat())];
   reactions++;
   if(isLaw&&r.out==="ash")burned=true;
   const kind=!isLaw?"rule":r.bad?"bad":"good";
-  if(noFx())renderBoard(kind==="bad"?[]:cells,kind==="bad"?cells:[]);else{renderBoard();fxReaction(cells[0],cells[1],r,kind)}
+  if(noFx())renderBoard(kind==="bad"?[]:cells,kind==="bad"?cells:[]);else{renderBoard();fxReaction(pairs,r,kind)}
   if(isLaw)flash(document.querySelector(`#laws [data-law="${lawId}"]`),FX_COLOR[kind]);else flash($("rules").children[r.idx],FX_COLOR.rule);
   if(kind==="bad")SFX.burn();else if(r.out!=="star")(isLaw?SFX.law:SFX.react)(reactions-1);
   setStatus(`第 ${round} 轮 · ${isLaw?"世界法则：":""}${r.label}。`);
@@ -543,9 +653,9 @@ async function runWorld(){
   $("next").textContent=last?"进入沙盒 →":nextLv.first?`进入${CHAPTERS[nextLv.ch].name.split(" · ")[0]} →`:"下一关 →";
   $("next").classList.remove("hidden");$("run").classList.add("hidden");
  }else if(burned&&!L().laws.includes("ash_door")){
-  setStatus("🔥 火抢先一步。世界法则会在每次变化后立刻检查——试试调整规则的顺序。（世界会自动恢复）","fail");
+  fails++;setStatus("🔥 火抢先一步。世界法则会在每次变化后立刻检查——试试调整规则的顺序。"+stuckTip(),"fail");
  }else{
-  setStatus("世界停止了变化，出口还没打开。观察谁和谁相邻，改写规则再试。（世界会自动恢复）","fail");
+  fails++;setStatus("世界停止了变化，出口还没打开。观察谁和谁挨着，改写规则再试。"+stuckTip(),"fail");
  }
  renderTokens();renderRules();
 }
@@ -554,14 +664,17 @@ function showHeader(){
  $("next").classList.add("hidden");$("run").classList.remove("hidden");$("run").disabled=false;
 }
 function loadLevel(i){
- cur=i;won=false;hintIdx=0;active=[0,0];board=clone(L().board);
- rules=emptyRules(L().slots);showHeader();
+ cur=i;won=false;hintIdx=0;fails=0;focusRule=0;board=clone(L().board);$("hint").classList.remove("pulse");
+ rules=emptyRules(L().slots);locks=null;
+ if(L().preset){L().preset.forEach((r,k)=>{rules[k]=r.slice()});locks=L().preset.map(r=>r.map(Boolean))}
+ active=null;for(let k=0;k<rules.length&&!active;k++)for(let j=0;j<3&&!active;j++)if(!rules[k][j])active=[k,j];
+ showHeader();
  L().board.flat().forEach(o=>discover(o,true));
  renderLevels();renderBoard();renderBrush();renderLaws();renderRules();renderTokens();
- setStatus(i===0?"点规则里的空格，再点下方的符号把它填进去。写好后点「启动世界」。":L().first?CHAPTERS[L().ch].intro+" 读一读世界法则，然后写下你的规则。":"读一读世界法则，然后写下你的规则。");
+ setStatus(L().intro||(L().first?CHAPTERS[L().ch].intro+" 读一读世界法则，然后写下你的规则。":"读一读世界法则，然后写下你的规则。"));
 }
 function loadSandbox(){
- cur="sb";won=false;hintIdx=0;active=[0,0];board=clone(SANDBOX.board);
+ cur="sb";won=false;hintIdx=0;active=[0,0];locks=null;focusRule=0;board=clone(SANDBOX.board);
  rules=SANDBOX.rules?SANDBOX.rules.map(r=>r.slice()):emptyRules(SANDBOX.slots);showHeader();
  renderLevels();renderBoard();renderBrush();renderLaws();renderRules();renderTokens();
  setStatus("先在下方选一个物体，再点地图格子把它放上去（再点一次可以拿掉）。然后写规则、启动世界。");
@@ -575,7 +688,7 @@ $("mini").onclick=()=>$("board").scrollIntoView({behavior:"smooth",block:"start"
  addEventListener("scroll",upd,{passive:true});addEventListener("resize",upd);}
 $("next").onclick=()=>{cur===LEVELS.length-1?loadSandbox():loadLevel(cur+1)};
 $("clear").onclick=()=>{if(busy)return;if(isSB()){rules=emptyRules(SANDBOX.slots);active=[0,0];renderRules();renderTokens();setStatus("规则已清空，地图保留。")}else loadLevel(cur)};
-$("hint").onclick=()=>{const h=L().hints,k=Math.min(hintIdx,h.length-1);setStatus(`提示 ${k+1}/${h.length}：${h[k]}`);hintIdx++};
+$("hint").onclick=()=>{$("hint").classList.remove("pulse");const h=L().hints,k=Math.min(hintIdx,h.length-1);setStatus(`提示 ${k+1}/${h.length}：${h[k]}`);hintIdx++};
 $("clearMap").onclick=()=>{if(busy)return;SANDBOX.board=Array.from({length:5},()=>Array(5).fill(E));board=clone(SANDBOX.board);renderBoard();save()};
 $("wipe").onclick=e=>{e.preventDefault();wipe()};
 // 启动：读取存档，回到第一个还没通关的关卡
